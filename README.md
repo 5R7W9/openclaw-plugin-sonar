@@ -25,6 +25,40 @@ Sonar 是一个 OpenClaw 原生插件，用本机麦克风维护一份轻量的�
 
 Sonar 关注非文字环境声，例如键盘、敲门、音乐、风扇、车辆、警报、人群声等。它可以检测到 `Speech` 这类声音标签，但不会转写人说了什么。
 
+## 安装
+
+发布到 ClawHub 后：
+
+```bash
+openclaw plugins install clawhub:openclaw-plugin-sonar
+```
+
+从 npm 安装时：
+
+```bash
+openclaw plugins install npm:openclaw-plugin-sonar
+```
+
+本地打包验证：
+
+```bash
+npm install
+npm run build
+npm pack --dry-run
+openclaw plugins validate --entry ./dist/index.js
+```
+
+真实分类需要 Python 运行时和 `ffmpeg`：
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r sidecar/requirements.txt
+```
+
+如果 OpenClaw 默认 `python3` 没装 TensorFlow，请把插件配置里的 `pythonPath`
+指向这个虚拟环境里的 Python。
+
 ## 工具
 
 ### `sonar_day`
@@ -70,7 +104,7 @@ Sonar 关注非文字环境声，例如键盘、敲门、音乐、风扇、车�
 
 ### `sonar_start_diary`
 
-启动轻量全天环境声日记。默认 sidecar 启动时会自动开启。
+启动轻量全天环境声日记。公开版默认不会自动开启常驻日记，需要显式调用这个工具。
 
 ```json
 {
@@ -90,6 +124,8 @@ Sonar 关注非文字环境声，例如键盘、敲门、音乐、风扇、车�
 
 Sonar 不保存原始音频文件。音频只在当前哨兵探测或 YAMNet 分类窗口内保存在内存中；落盘的是 JSONL 结构化事件。
 
+结构化事件仍然可能暴露个人环境信息，例如是否有人在、是否出现讲话声、车辆、门铃、警报、音乐或长期安静时段。公开版默认 `diaryAutoStart` 为 `false`，不会在 sidecar 启动时自动开启常驻日记；需要用户显式调用 `sonar_start_diary` 或自行配置开启。
+
 默认日志目录是：
 
 ```text
@@ -97,6 +133,8 @@ Sonar 不保存原始音频文件。音频只在当前哨兵探测或 YAMNet 分
 ```
 
 默认只保留最近 48 小时，旧日志自动清理。
+
+更多隐私说明见 [docs/privacy.md](docs/privacy.md)。
 
 ## 运行依赖
 
@@ -175,7 +213,7 @@ curl -s -X POST http://127.0.0.1:8765/diary/stop \
 
 - `eventRetentionHours`: 事件日志保留小时数，默认 48。
 - `logDirectory`: 事件日志目录，默认 `~/.openclaw/sonar/events`。
-- `diaryAutoStart`: sidecar 启动时是否自动开启日记，默认 `true`。
+- `diaryAutoStart`: sidecar 启动时是否自动开启日记，默认 `false`。
 - `diaryProbeSeconds`: 哨兵每次轻量探测时长，默认 1 秒。
 - `diaryClassificationSeconds`: YAMNet 被唤醒后的分类窗口，默认 5 秒。
 - `diaryIdleSleepSeconds`: 两次哨兵探测之间的休眠，默认 2 秒。

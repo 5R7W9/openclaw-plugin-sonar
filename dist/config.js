@@ -14,7 +14,7 @@ export function resolveConfig(raw) {
         ignoredCategories: readStringArray(raw?.ignoredCategories, DEFAULT_IGNORED_CATEGORIES),
         ffmpegPath: readOptionalString(raw?.ffmpegPath),
         audioDevice: readOptionalString(raw?.audioDevice),
-        diaryAutoStart: readBoolean(raw?.diaryAutoStart, true),
+        diaryAutoStart: readBoolean(raw?.diaryAutoStart, false),
         diaryProbeSeconds: readPositiveNumber(raw?.diaryProbeSeconds, 1),
         diaryClassificationSeconds: readPositiveNumber(raw?.diaryClassificationSeconds, 5),
         diaryIdleSleepSeconds: readPositiveNumber(raw?.diaryIdleSleepSeconds, 2),

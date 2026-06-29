@@ -28,7 +28,7 @@ const resolvedConfig: SonarConfig = {
   maxEvents: 1000,
   minConfidence: 0.25,
   ignoredCategories: ["Silence"],
-  diaryAutoStart: true,
+  diaryAutoStart: false,
   diaryProbeSeconds: 1,
   diaryClassificationSeconds: 5,
   diaryIdleSleepSeconds: 2,

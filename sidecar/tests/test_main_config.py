@@ -28,7 +28,7 @@ def test_build_app_defaults_to_runtime_adapters_without_loading_runtime(monkeypa
     assert isinstance(app.diary, DiaryController)
     assert app.diary.recorder is app.recorder
     assert app.diary.classifier is app.classifier
-    assert app.diary.status()["running"] is True
+    assert app.diary.status()["running"] is False
 
 
 def test_build_app_uses_explicit_test_adapters():
@@ -52,7 +52,7 @@ def test_build_app_uses_explicit_test_adapters():
 def test_build_app_reads_openclaw_sonar_env(monkeypatch):
     monkeypatch.setenv("OPENCLAW_SONAR_HOST", "127.0.0.2")
     monkeypatch.setenv("OPENCLAW_SONAR_PORT", "9876")
-    monkeypatch.setenv("OPENCLAW_SONAR_TOKEN", "secret-token")
+    monkeypatch.setenv("OPENCLAW_SONAR_TOKEN", "dummy-token")
     monkeypatch.setenv("OPENCLAW_SONAR_DEFAULT_LISTEN_SECONDS", "7")
     monkeypatch.setenv("OPENCLAW_SONAR_EVENT_RETENTION_HOURS", "9")
     monkeypatch.setenv("OPENCLAW_SONAR_MAX_EVENTS", "250")
@@ -75,7 +75,7 @@ def test_build_app_reads_openclaw_sonar_env(monkeypatch):
     assert app.config is config
     assert config.host == "127.0.0.2"
     assert config.port == 9876
-    assert config.token == "secret-token"
+    assert config.token == "dummy-token"
     assert config.default_listen_seconds == 7
     assert config.event_retention_hours == 9
     assert config.max_events == 250
@@ -127,7 +127,7 @@ def test_build_app_falls_back_for_invalid_openclaw_sonar_env(monkeypatch):
     assert config.ignored_categories == ["Silence", "White noise", "Noise"]
     assert config.ffmpeg_path == "ffmpeg"
     assert config.audio_device == "default"
-    assert config.diary_auto_start is True
+    assert config.diary_auto_start is False
     assert config.diary_probe_seconds == 1
     assert config.diary_classification_seconds == 5
     assert config.diary_idle_sleep_seconds == 2

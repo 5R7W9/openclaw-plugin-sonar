@@ -180,7 +180,7 @@ def test_events_rejects_non_finite_minutes(bad_float):
 
 
 def test_http_server_enforces_token_and_dispatches_known_routes():
-    app = make_app(SidecarConfig(token="secret"))
+    app = make_app(SidecarConfig(token="dummy-token"))
     server = create_http_server(app, "127.0.0.1", 0)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -194,7 +194,7 @@ def test_http_server_enforces_token_and_dispatches_known_routes():
 
         health_request = urllib.request.Request(
             f"{base_url}/health",
-            headers={"Authorization": "Bearer secret"},
+            headers={"Authorization": "Bearer dummy-token"},
         )
         with urllib.request.urlopen(health_request, timeout=2) as response:
             payload = json.loads(response.read().decode("utf-8"))
@@ -203,7 +203,7 @@ def test_http_server_enforces_token_and_dispatches_known_routes():
 
         compatible_header_request = urllib.request.Request(
             f"{base_url}/health",
-            headers={"x-openclaw-sonar-token": "secret"},
+            headers={"x-openclaw-sonar-token": "dummy-token"},
         )
         with urllib.request.urlopen(compatible_header_request, timeout=2) as response:
             payload = json.loads(response.read().decode("utf-8"))
@@ -211,7 +211,7 @@ def test_http_server_enforces_token_and_dispatches_known_routes():
 
         unknown_request = urllib.request.Request(
             f"{base_url}/missing",
-            headers={"X-Sonar-Token": "secret"},
+            headers={"X-Sonar-Token": "dummy-token"},
         )
         with pytest.raises(urllib.error.HTTPError) as missing_route:
             urllib.request.urlopen(unknown_request, timeout=2)
@@ -299,7 +299,7 @@ def test_http_server_maps_non_finite_response_payload_to_safe_error():
 
 
 def test_http_server_accepts_future_openclaw_sonar_token_header():
-    app = make_app(SidecarConfig(token="secret"))
+    app = make_app(SidecarConfig(token="dummy-token"))
     server = create_http_server(app, "127.0.0.1", 0)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -308,7 +308,7 @@ def test_http_server_accepts_future_openclaw_sonar_token_header():
         base_url = f"http://{server.server_address[0]}:{server.server_address[1]}"
         request = urllib.request.Request(
             f"{base_url}/health",
-            headers={"x-openclaw-sonar-token": "secret"},
+            headers={"x-openclaw-sonar-token": "dummy-token"},
         )
 
         with urllib.request.urlopen(request, timeout=2) as response:

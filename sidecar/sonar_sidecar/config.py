@@ -21,7 +21,7 @@ class SidecarConfig:
     )
     ffmpeg_path: str = "ffmpeg"
     audio_device: str = "default"
-    diary_auto_start: bool = True
+    diary_auto_start: bool = False
     diary_probe_seconds: float = 1
     diary_classification_seconds: float = 5
     diary_idle_sleep_seconds: float = 2

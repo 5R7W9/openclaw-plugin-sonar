@@ -1,13 +1,30 @@
 {
   "name": "openclaw-plugin-sonar",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "OpenClaw native tools for a lightweight local ambient sound diary.",
+  "license": "MIT",
+  "author": "nx7210",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nx7210/openclaw-plugin-sonar.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nx7210/openclaw-plugin-sonar/issues"
+  },
+  "homepage": "https://github.com/nx7210/openclaw-plugin-sonar#readme",
+  "keywords": [
+    "openclaw",
+    "openclaw-plugin",
+    "sonar",
+    "ambient-sound",
+    "yamnet",
+    "tensorflow"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "plugin:build": "npm run build && openclaw plugins build --entry ./dist/index.js",
-    "plugin:validate": "npm run build && openclaw plugins validate --entry ./dist/index.js",
+    "plugin:validate": "npm run build && node scripts/validate-plugin.mjs",
     "test": "vitest run",
     "test:py": "PYTHONPATH=sidecar python3 -m pytest sidecar/tests"
   },
@@ -15,6 +32,9 @@
     "dist",
     "sidecar/requirements.txt",
     "sidecar/sonar_sidecar/*.py",
+    "docs/*.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
     "openclaw.plugin.json",
     "README.md"
   ],
@@ -25,13 +45,27 @@
     "typebox": "1.1.39"
   },
   "devDependencies": {
-    "openclaw": "latest",
+    "openclaw": "2026.6.10",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "openclaw": {
     "extensions": [
       "./dist/index.js"
-    ]
+    ],
+    "compat": {
+      "pluginApi": ">=2026.5.17",
+      "minGatewayVersion": "2026.5.17"
+    },
+    "build": {
+      "openclawVersion": "2026.6.10",
+      "pluginSdkVersion": "2026.6.10"
+    }
   }
 }

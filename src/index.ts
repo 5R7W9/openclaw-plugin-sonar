@@ -65,7 +65,7 @@ const configSchema = Type.Object({
   ignoredCategories: Type.Optional(Type.Array(Type.String(), { default: ["Silence", "White noise", "Noise"] })),
   ffmpegPath: Type.Optional(Type.String()),
   audioDevice: Type.Optional(Type.String()),
-  diaryAutoStart: Type.Optional(Type.Boolean({ default: true })),
+  diaryAutoStart: Type.Optional(Type.Boolean({ default: false })),
   diaryProbeSeconds: Type.Optional(Type.Number({ default: 1 })),
   diaryClassificationSeconds: Type.Optional(Type.Number({ default: 5 })),
   diaryIdleSleepSeconds: Type.Optional(Type.Number({ default: 2 })),

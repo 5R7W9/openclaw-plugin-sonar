@@ -6,3 +6,10 @@ sidecar/**/__pycache__/
 sidecar/**/*.pyc
 
 *.log
+.env
+.env.*
+*.jsonl
+*.wav
+*.mp3
+*.flac
+*.tgz
