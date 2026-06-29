@@ -1,0 +1,191 @@
+# OpenClaw Sonar
+
+Sonar 是一个 OpenClaw 原生插件，用本机麦克风维护一份轻量的环境声日记。它不是语音转文字工具，也不保存原始录音；它只保存“什么时候听到了什么环境声、置信度多少、声音大概多响”。
+
+现在的核心设计是：
+
+```text
+轻量哨兵常驻
+  -> 发现声音变化或到达低频巡检点
+  -> 唤醒 YAMNet 短暂分类
+  -> 合并同类声音
+  -> 写入结构化事件日志
+  -> 默认 48 小时后自动清理
+```
+
+## 给 Claw 的快速规则
+
+优先调用顺序：
+
+1. 想知道今天/某天整体环境，调用 `sonar_day`。
+2. 想看最近一段时间，调用 `sonar_recent`。
+3. 想马上确认当前环境，调用 `sonar_listen`。
+4. 想检查麦克风、YAMNet、日记状态，调用 `sonar_status`。
+5. 需要手动开关全天日记，调用 `sonar_start_diary` 或 `sonar_stop_diary`。
+
+Sonar 关注非文字环境声，例如键盘、敲门、音乐、风扇、车辆、警报、人群声等。它可以检测到 `Speech` 这类声音标签，但不会转写人说了什么。
+
+## 工具
+
+### `sonar_day`
+
+查询一天的环境声时间线。默认查今天 UTC 日期，也可以传入 `YYYY-MM-DD`。
+
+```json
+{
+  "date": "2026-06-28",
+  "summary": true
+}
+```
+
+### `sonar_recent`
+
+查询最近几分钟或指定时间范围内的结构化声音事件。
+
+```json
+{
+  "minutes": 60,
+  "summary": true
+}
+```
+
+### `sonar_listen`
+
+立即录制一个短片段并分类。适合手动确认当前环境或调试麦克风。
+
+```json
+{
+  "durationSeconds": 3,
+  "minConfidence": 0.25
+}
+```
+
+### `sonar_status`
+
+检查 sidecar、YAMNet、麦克风、ffmpeg、日记和依赖状态。
+
+```json
+{}
+```
+
+### `sonar_start_diary`
+
+启动轻量全天环境声日记。默认 sidecar 启动时会自动开启。
+
+```json
+{
+  "minConfidence": 0.25
+}
+```
+
+### `sonar_stop_diary`
+
+停止环境声日记。
+
+```json
+{}
+```
+
+## 隐私边界
+
+Sonar 不保存原始音频文件。音频只在当前哨兵探测或 YAMNet 分类窗口内保存在内存中；落盘的是 JSONL 结构化事件。
+
+默认日志目录是：
+
+```text
+~/.openclaw/sonar/events
+```
+
+默认只保留最近 48 小时，旧日志自动清理。
+
+## 运行依赖
+
+开发和测试 TypeScript：
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+测试 Python sidecar：
+
+```bash
+npm run test:py
+```
+
+真实麦克风 + YAMNet 推理：
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r sidecar/requirements.txt
+```
+
+系统还需要 `ffmpeg`。
+
+## 本地手动测试
+
+启动 sidecar：
+
+```bash
+source .venv/bin/activate
+PYTHONPATH=sidecar python -m sonar_sidecar
+```
+
+另开一个终端检查状态：
+
+```bash
+curl -s http://127.0.0.1:8765/health | python3 -m json.tool
+```
+
+立即听一下：
+
+```bash
+curl -s -X POST http://127.0.0.1:8765/listen \
+  -H 'content-type: application/json' \
+  -d '{"durationSeconds":3,"minConfidence":0.25}' \
+  | python3 -m json.tool
+```
+
+查询今天的日记：
+
+```bash
+curl -s 'http://127.0.0.1:8765/day?summary=true' \
+  | python3 -m json.tool
+```
+
+手动开关日记：
+
+```bash
+curl -s -X POST http://127.0.0.1:8765/diary/start \
+  -H 'content-type: application/json' \
+  -d '{"minConfidence":0.25}' \
+  | python3 -m json.tool
+
+curl -s -X POST http://127.0.0.1:8765/diary/stop \
+  -H 'content-type: application/json' \
+  -d '{}' \
+  | python3 -m json.tool
+```
+
+## 配置项
+
+常用配置：
+
+- `eventRetentionHours`: 事件日志保留小时数，默认 48。
+- `logDirectory`: 事件日志目录，默认 `~/.openclaw/sonar/events`。
+- `diaryAutoStart`: sidecar 启动时是否自动开启日记，默认 `true`。
+- `diaryProbeSeconds`: 哨兵每次轻量探测时长，默认 1 秒。
+- `diaryClassificationSeconds`: YAMNet 被唤醒后的分类窗口，默认 5 秒。
+- `diaryIdleSleepSeconds`: 两次哨兵探测之间的休眠，默认 2 秒。
+- `diaryActivityThresholdDb`: 触发分类的响度增量阈值，默认 8dB。
+- `diaryBackgroundCheckSeconds`: 低频背景巡检间隔，默认 600 秒。
+- `minConfidence`: 默认最低置信度，默认 `0.25`。
+- `ignoredCategories`: 默认忽略 `Silence`、`White noise`、`Noise`。
+- `ffmpegPath`: 自定义 ffmpeg 路径。
+- `audioDevice`: 自定义麦克风设备。
+
+## 设计备注
+
+Sonar 现在的核心不是“监听窗口”，而是“低功耗环境声日记”。它平时只做轻量声音哨兵，有值得记录的动静才唤醒 YAMNet。这样 Claw 晚上可以直接问“今天一整天大概有什么环境声”，而 Sonar 能交出一份结构化时间线。

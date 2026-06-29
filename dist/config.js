@@ -1,0 +1,57 @@
+const DEFAULT_IGNORED_CATEGORIES = ["Silence", "White noise", "Noise"];
+export function resolveConfig(raw) {
+    return {
+        gatewayUrl: readString(raw?.gatewayUrl, "http://127.0.0.1:8765"),
+        autoStart: readBoolean(raw?.autoStart, true),
+        pythonPath: readString(raw?.pythonPath, "python3"),
+        sidecarScript: readOptionalString(raw?.sidecarScript),
+        startupTimeoutMs: readPositiveInteger(raw?.startupTimeoutMs, 15000),
+        requestTimeoutMs: readPositiveInteger(raw?.requestTimeoutMs, 20000),
+        defaultListenSeconds: readPositiveNumber(raw?.defaultListenSeconds, 5),
+        eventRetentionHours: readPositiveNumber(raw?.eventRetentionHours, 48),
+        maxEvents: readPositiveNumber(raw?.maxEvents, 1000),
+        minConfidence: readConfidence(raw?.minConfidence, 0.25),
+        ignoredCategories: readStringArray(raw?.ignoredCategories, DEFAULT_IGNORED_CATEGORIES),
+        ffmpegPath: readOptionalString(raw?.ffmpegPath),
+        audioDevice: readOptionalString(raw?.audioDevice),
+        diaryAutoStart: readBoolean(raw?.diaryAutoStart, true),
+        diaryProbeSeconds: readPositiveNumber(raw?.diaryProbeSeconds, 1),
+        diaryClassificationSeconds: readPositiveNumber(raw?.diaryClassificationSeconds, 5),
+        diaryIdleSleepSeconds: readPositiveNumber(raw?.diaryIdleSleepSeconds, 2),
+        diaryActivityThresholdDb: readPositiveNumber(raw?.diaryActivityThresholdDb, 8),
+        diaryCalibrationSamples: readPositiveInteger(raw?.diaryCalibrationSamples, 3),
+        diaryMinTriggerIntervalSeconds: readPositiveNumber(raw?.diaryMinTriggerIntervalSeconds, 20),
+        diaryBackgroundCheckSeconds: readPositiveNumber(raw?.diaryBackgroundCheckSeconds, 600),
+        logDirectory: readString(raw?.logDirectory, "~/.openclaw/sonar/events")
+    };
+}
+function readString(value, fallback) {
+    return typeof value === "string" && value.trim().length > 0 ? value.trim() : fallback;
+}
+function readOptionalString(value) {
+    return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
+}
+function readBoolean(value, fallback) {
+    return typeof value === "boolean" ? value : fallback;
+}
+function readPositiveNumber(value, fallback) {
+    return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+function readPositiveInteger(value, fallback) {
+    return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : fallback;
+}
+function readConfidence(value, fallback) {
+    return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 1
+        ? value
+        : fallback;
+}
+function readStringArray(value, fallback) {
+    if (!Array.isArray(value)) {
+        return [...fallback];
+    }
+    const entries = value
+        .filter((entry) => typeof entry === "string")
+        .map((entry) => entry.trim())
+        .filter((entry) => entry.length > 0);
+    return entries.length > 0 ? entries : [...fallback];
+}

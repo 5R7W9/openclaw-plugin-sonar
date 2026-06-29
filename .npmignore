@@ -1,0 +1,7 @@
+sidecar/tests
+sidecar/tests/**
+sidecar/**/__pycache__
+sidecar/**/__pycache__/**
+sidecar/**/*.pyc
+.pytest_cache
+.pytest_cache/**

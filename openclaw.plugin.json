@@ -1,0 +1,130 @@
+{
+  "id": "openclaw-sonar",
+  "name": "Sonar",
+  "description": "Sense local non-verbal ambient sounds through a managed YAMNet sidecar.",
+  "version": "0.1.0",
+  "activation": {
+    "onStartup": true
+  },
+  "enabledByDefault": true,
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "gatewayUrl": {
+        "type": "string",
+        "default": "http://127.0.0.1:8765"
+      },
+      "autoStart": {
+        "type": "boolean",
+        "default": true
+      },
+      "pythonPath": {
+        "type": "string",
+        "default": "python3"
+      },
+      "sidecarScript": {
+        "type": "string"
+      },
+      "startupTimeoutMs": {
+        "type": "integer",
+        "default": 15000,
+        "minimum": 1
+      },
+      "requestTimeoutMs": {
+        "type": "integer",
+        "default": 20000,
+        "minimum": 1
+      },
+      "defaultListenSeconds": {
+        "type": "number",
+        "default": 5
+      },
+      "eventRetentionHours": {
+        "type": "number",
+        "default": 48
+      },
+      "maxEvents": {
+        "type": "number",
+        "default": 1000
+      },
+      "minConfidence": {
+        "type": "number",
+        "default": 0.25,
+        "exclusiveMinimum": 0,
+        "maximum": 1
+      },
+      "ignoredCategories": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "default": [
+          "Silence",
+          "White noise",
+          "Noise"
+        ]
+      },
+      "ffmpegPath": {
+        "type": "string"
+      },
+      "audioDevice": {
+        "type": "string"
+      },
+      "diaryAutoStart": {
+        "type": "boolean",
+        "default": true
+      },
+      "diaryProbeSeconds": {
+        "type": "number",
+        "default": 1
+      },
+      "diaryClassificationSeconds": {
+        "type": "number",
+        "default": 5
+      },
+      "diaryIdleSleepSeconds": {
+        "type": "number",
+        "default": 2
+      },
+      "diaryActivityThresholdDb": {
+        "type": "number",
+        "default": 8
+      },
+      "diaryCalibrationSamples": {
+        "type": "integer",
+        "default": 3,
+        "minimum": 1
+      },
+      "diaryMinTriggerIntervalSeconds": {
+        "type": "number",
+        "default": 20
+      },
+      "diaryBackgroundCheckSeconds": {
+        "type": "number",
+        "default": 600
+      },
+      "logDirectory": {
+        "type": "string",
+        "default": "~/.openclaw/sonar/events"
+      }
+    }
+  },
+  "contracts": {
+    "tools": [
+      "sonar_listen",
+      "sonar_recent",
+      "sonar_status",
+      "sonar_day",
+      "sonar_start_diary",
+      "sonar_stop_diary"
+    ]
+  },
+  "toolMetadata": {
+    "sonar_start_diary": {
+      "optional": true
+    },
+    "sonar_stop_diary": {
+      "optional": true
+    }
+  }
+}
