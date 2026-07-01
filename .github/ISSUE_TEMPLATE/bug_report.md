@@ -17,6 +17,7 @@ assignees: ""
 - Python version:
 - OS:
 - ffmpeg installed: yes/no
+- ffmpegInputFormat/audioDevice:
 
 ## Logs
 

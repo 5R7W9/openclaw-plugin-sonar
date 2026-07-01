@@ -36,6 +36,7 @@ const resolvedConfig: SonarConfig = {
   diaryCalibrationSamples: 3,
   diaryMinTriggerIntervalSeconds: 20,
   diaryBackgroundCheckSeconds: 600,
+  ffmpegInputFormat: "alsa",
   logDirectory: "~/.openclaw/sonar/events"
 };
 
@@ -164,15 +165,15 @@ describe("openclaw-sonar plugin metadata", () => {
     ]);
   });
 
-  it("marks diary controls as optional tools", () => {
+  it("keeps microphone and diary data tools optional by default", () => {
     const metadata = getToolPluginMetadata(entry);
     const optionalByName = Object.fromEntries(
       metadata?.tools.map((tool) => [tool.name, tool.optional === true]) ?? []
     );
-    expect(optionalByName.sonar_listen).toBe(false);
-    expect(optionalByName.sonar_recent).toBe(false);
+    expect(optionalByName.sonar_listen).toBe(true);
+    expect(optionalByName.sonar_recent).toBe(true);
     expect(optionalByName.sonar_status).toBe(false);
-    expect(optionalByName.sonar_day).toBe(false);
+    expect(optionalByName.sonar_day).toBe(true);
     expect(optionalByName.sonar_start_diary).toBe(true);
     expect(optionalByName.sonar_stop_diary).toBe(true);
   });
@@ -182,22 +183,39 @@ describe("openclaw-sonar plugin metadata", () => {
     expect(metadata?.tools.map((tool) => tool.name)).toEqual(toolNames);
   });
 
-  it("declares runtime-only config fields and confidence bounds consistently with resolver", () => {
+  it("declares strict config fields and runtime bounds consistently with resolver", () => {
     const metadata = getToolPluginMetadata(entry);
+    expect(metadata?.configSchema.additionalProperties).toBe(false);
     expect(metadata?.configSchema.properties).toMatchObject({
       ffmpegPath: { type: "string" },
+      ffmpegInputFormat: { type: "string", default: "alsa" },
       audioDevice: { type: "string" },
-      minConfidence: { exclusiveMinimum: 0, maximum: 1 }
+      defaultListenSeconds: { minimum: 1, maximum: 15 },
+      eventRetentionHours: { minimum: 1 },
+      maxEvents: { type: "integer", minimum: 1 },
+      minConfidence: { minimum: 0, maximum: 1 },
+      diaryProbeSeconds: { minimum: 0.1, maximum: 15 },
+      diaryClassificationSeconds: { minimum: 1, maximum: 15 },
+      diaryIdleSleepSeconds: { minimum: 0.1 },
+      diaryActivityThresholdDb: { minimum: 0 },
+      diaryMinTriggerIntervalSeconds: { minimum: 0 },
+      diaryBackgroundCheckSeconds: { minimum: 0 },
+      logDirectory: { type: "string" }
     });
   });
 
   it("ships a native OpenClaw manifest with matching tool contracts", () => {
     const manifest = JSON.parse(readFileSync("openclaw.plugin.json", "utf-8")) as {
+      enabledByDefault?: boolean;
       contracts?: { tools?: string[] };
       toolMetadata?: Record<string, { optional?: boolean }>;
     };
 
+    expect(manifest.enabledByDefault).toBeUndefined();
     expect(manifest.contracts?.tools).toEqual(toolNames);
+    expect(manifest.toolMetadata?.sonar_listen?.optional).toBe(true);
+    expect(manifest.toolMetadata?.sonar_recent?.optional).toBe(true);
+    expect(manifest.toolMetadata?.sonar_day?.optional).toBe(true);
     expect(manifest.toolMetadata?.sonar_start_diary?.optional).toBe(true);
     expect(manifest.toolMetadata?.sonar_stop_diary?.optional).toBe(true);
     expect(manifest.contracts?.tools).not.toContain("sonar_start_monitor");

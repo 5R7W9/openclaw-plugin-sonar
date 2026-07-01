@@ -11,6 +11,7 @@ from fakes import FakeClassifier, FakeRecorder
 
 def test_build_app_defaults_to_runtime_adapters_without_loading_runtime(monkeypatch):
     monkeypatch.setenv("OPENCLAW_SONAR_FFMPEG_PATH", "/opt/bin/ffmpeg")
+    monkeypatch.setenv("OPENCLAW_SONAR_FFMPEG_INPUT_FORMAT", "avfoundation")
     monkeypatch.setenv("OPENCLAW_SONAR_AUDIO_DEVICE", "hw:1")
 
     def fail_import_module(name: str):
@@ -23,6 +24,7 @@ def test_build_app_defaults_to_runtime_adapters_without_loading_runtime(monkeypa
     assert app.config is config
     assert isinstance(app.recorder, FfmpegRecorder)
     assert app.recorder.ffmpeg_path == "/opt/bin/ffmpeg"
+    assert app.recorder.input_format == "avfoundation"
     assert app.recorder.audio_device == "hw:1"
     assert isinstance(app.classifier, TensorFlowHubYamnetClassifier)
     assert isinstance(app.diary, DiaryController)
@@ -59,6 +61,7 @@ def test_build_app_reads_openclaw_sonar_env(monkeypatch):
     monkeypatch.setenv("OPENCLAW_SONAR_MIN_CONFIDENCE", "0.6")
     monkeypatch.setenv("OPENCLAW_SONAR_IGNORED_CATEGORIES", "Silence, Fan,  ,White noise")
     monkeypatch.setenv("OPENCLAW_SONAR_FFMPEG_PATH", "/opt/bin/ffmpeg")
+    monkeypatch.setenv("OPENCLAW_SONAR_FFMPEG_INPUT_FORMAT", "pulse")
     monkeypatch.setenv("OPENCLAW_SONAR_AUDIO_DEVICE", "hw:1")
     monkeypatch.setenv("OPENCLAW_SONAR_DIARY_AUTO_START", "false")
     monkeypatch.setenv("OPENCLAW_SONAR_DIARY_PROBE_SECONDS", "2")
@@ -82,6 +85,7 @@ def test_build_app_reads_openclaw_sonar_env(monkeypatch):
     assert config.min_confidence == 0.6
     assert config.ignored_categories == ["Silence", "Fan", "White noise"]
     assert config.ffmpeg_path == "/opt/bin/ffmpeg"
+    assert config.ffmpeg_input_format == "pulse"
     assert config.audio_device == "hw:1"
     assert config.diary_auto_start is False
     assert config.diary_probe_seconds == 2
@@ -98,21 +102,22 @@ def test_build_app_falls_back_for_invalid_openclaw_sonar_env(monkeypatch):
     monkeypatch.setenv("OPENCLAW_SONAR_HOST", " ")
     monkeypatch.setenv("OPENCLAW_SONAR_PORT", "not-a-port")
     monkeypatch.setenv("OPENCLAW_SONAR_TOKEN", " ")
-    monkeypatch.setenv("OPENCLAW_SONAR_DEFAULT_LISTEN_SECONDS", "NaN")
-    monkeypatch.setenv("OPENCLAW_SONAR_EVENT_RETENTION_HOURS", "Infinity")
+    monkeypatch.setenv("OPENCLAW_SONAR_DEFAULT_LISTEN_SECONDS", "16")
+    monkeypatch.setenv("OPENCLAW_SONAR_EVENT_RETENTION_HOURS", "0")
     monkeypatch.setenv("OPENCLAW_SONAR_MAX_EVENTS", "0")
     monkeypatch.setenv("OPENCLAW_SONAR_MIN_CONFIDENCE", "2")
     monkeypatch.setenv("OPENCLAW_SONAR_IGNORED_CATEGORIES", " , , ")
     monkeypatch.setenv("OPENCLAW_SONAR_FFMPEG_PATH", " ")
+    monkeypatch.setenv("OPENCLAW_SONAR_FFMPEG_INPUT_FORMAT", " ")
     monkeypatch.setenv("OPENCLAW_SONAR_AUDIO_DEVICE", " ")
     monkeypatch.setenv("OPENCLAW_SONAR_DIARY_AUTO_START", "maybe")
-    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_PROBE_SECONDS", "-1")
-    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_CLASSIFICATION_SECONDS", "0")
-    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_IDLE_SLEEP_SECONDS", "NaN")
-    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_ACTIVITY_THRESHOLD_DB", "Infinity")
+    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_PROBE_SECONDS", "16")
+    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_CLASSIFICATION_SECONDS", "16")
+    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_IDLE_SLEEP_SECONDS", "0")
+    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_ACTIVITY_THRESHOLD_DB", "-1")
     monkeypatch.setenv("OPENCLAW_SONAR_DIARY_CALIBRATION_SAMPLES", "0")
     monkeypatch.setenv("OPENCLAW_SONAR_DIARY_MIN_TRIGGER_INTERVAL_SECONDS", "-1")
-    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_BACKGROUND_CHECK_SECONDS", "0")
+    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_BACKGROUND_CHECK_SECONDS", "-1")
     monkeypatch.setenv("OPENCLAW_SONAR_LOG_DIRECTORY", " ")
 
     config, _app = build_app(enable_background=False)
@@ -126,6 +131,7 @@ def test_build_app_falls_back_for_invalid_openclaw_sonar_env(monkeypatch):
     assert config.min_confidence == 0.25
     assert config.ignored_categories == ["Silence", "White noise", "Noise"]
     assert config.ffmpeg_path == "ffmpeg"
+    assert config.ffmpeg_input_format == "alsa"
     assert config.audio_device == "default"
     assert config.diary_auto_start is False
     assert config.diary_probe_seconds == 1
@@ -136,6 +142,18 @@ def test_build_app_falls_back_for_invalid_openclaw_sonar_env(monkeypatch):
     assert config.diary_min_trigger_interval_seconds == 20
     assert config.diary_background_check_seconds == 600
     assert config.log_directory == "~/.openclaw/sonar/events"
+
+
+def test_build_app_accepts_zero_for_zero_minimum_diary_env(monkeypatch):
+    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_ACTIVITY_THRESHOLD_DB", "0")
+    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_MIN_TRIGGER_INTERVAL_SECONDS", "0")
+    monkeypatch.setenv("OPENCLAW_SONAR_DIARY_BACKGROUND_CHECK_SECONDS", "0")
+
+    config, _app = build_app(enable_background=False)
+
+    assert config.diary_activity_threshold_db == 0
+    assert config.diary_min_trigger_interval_seconds == 0
+    assert config.diary_background_check_seconds == 0
 
 
 def test_build_app_falls_back_to_loopback_for_non_loopback_host(monkeypatch):

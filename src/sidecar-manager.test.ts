@@ -23,6 +23,7 @@ function config(overrides: Partial<SonarConfig> = {}): SonarConfig {
     diaryCalibrationSamples: 3,
     diaryMinTriggerIntervalSeconds: 20,
     diaryBackgroundCheckSeconds: 600,
+    ffmpegInputFormat: "alsa",
     logDirectory: "~/.openclaw/sonar/events",
     ...overrides
   };
@@ -143,6 +144,7 @@ describe("sidecar manager", () => {
         maxEvents: 50,
         minConfidence: 0.4,
         ignoredCategories: ["Keyboard typing", "Mouse click"],
+        ffmpegInputFormat: "avfoundation",
         diaryAutoStart: false,
         diaryProbeSeconds: 2,
         diaryClassificationSeconds: 6,
@@ -176,6 +178,7 @@ describe("sidecar manager", () => {
     expect(options.env.OPENCLAW_SONAR_MAX_EVENTS).toBe("50");
     expect(options.env.OPENCLAW_SONAR_MIN_CONFIDENCE).toBe("0.4");
     expect(options.env.OPENCLAW_SONAR_IGNORED_CATEGORIES).toBe("Keyboard typing,Mouse click");
+    expect(options.env.OPENCLAW_SONAR_FFMPEG_INPUT_FORMAT).toBe("avfoundation");
     expect(options.env.OPENCLAW_SONAR_DIARY_AUTO_START).toBe("false");
     expect(options.env.OPENCLAW_SONAR_DIARY_PROBE_SECONDS).toBe("2");
     expect(options.env.OPENCLAW_SONAR_DIARY_CLASSIFICATION_SECONDS).toBe("6");

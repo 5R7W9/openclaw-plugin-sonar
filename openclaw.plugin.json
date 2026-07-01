@@ -6,7 +6,6 @@
   "activation": {
     "onStartup": true
   },
-  "enabledByDefault": true,
   "configSchema": {
     "type": "object",
     "properties": {
@@ -37,20 +36,24 @@
       },
       "defaultListenSeconds": {
         "type": "number",
-        "default": 5
+        "default": 5,
+        "minimum": 1,
+        "maximum": 15
       },
       "eventRetentionHours": {
         "type": "number",
-        "default": 48
+        "default": 48,
+        "minimum": 1
       },
       "maxEvents": {
-        "type": "number",
-        "default": 1000
+        "type": "integer",
+        "default": 1000,
+        "minimum": 1
       },
       "minConfidence": {
         "type": "number",
         "default": 0.25,
-        "exclusiveMinimum": 0,
+        "minimum": 0,
         "maximum": 1
       },
       "ignoredCategories": {
@@ -67,6 +70,10 @@
       "ffmpegPath": {
         "type": "string"
       },
+      "ffmpegInputFormat": {
+        "type": "string",
+        "default": "alsa"
+      },
       "audioDevice": {
         "type": "string"
       },
@@ -76,19 +83,25 @@
       },
       "diaryProbeSeconds": {
         "type": "number",
-        "default": 1
+        "default": 1,
+        "minimum": 0.1,
+        "maximum": 15
       },
       "diaryClassificationSeconds": {
         "type": "number",
-        "default": 5
+        "default": 5,
+        "minimum": 1,
+        "maximum": 15
       },
       "diaryIdleSleepSeconds": {
         "type": "number",
-        "default": 2
+        "default": 2,
+        "minimum": 0.1
       },
       "diaryActivityThresholdDb": {
         "type": "number",
-        "default": 8
+        "default": 8,
+        "minimum": 0
       },
       "diaryCalibrationSamples": {
         "type": "integer",
@@ -97,17 +110,20 @@
       },
       "diaryMinTriggerIntervalSeconds": {
         "type": "number",
-        "default": 20
+        "default": 20,
+        "minimum": 0
       },
       "diaryBackgroundCheckSeconds": {
         "type": "number",
-        "default": 600
+        "default": 600,
+        "minimum": 0
       },
       "logDirectory": {
         "type": "string",
         "default": "~/.openclaw/sonar/events"
       }
-    }
+    },
+    "additionalProperties": false
   },
   "contracts": {
     "tools": [
@@ -120,6 +136,15 @@
     ]
   },
   "toolMetadata": {
+    "sonar_listen": {
+      "optional": true
+    },
+    "sonar_recent": {
+      "optional": true
+    },
+    "sonar_day": {
+      "optional": true
+    },
     "sonar_start_diary": {
       "optional": true
     },

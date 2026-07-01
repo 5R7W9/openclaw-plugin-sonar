@@ -126,6 +126,7 @@ function buildSpawnEnv(config, token, sidecarScript) {
         OPENCLAW_SONAR_MAX_EVENTS: String(config.maxEvents),
         OPENCLAW_SONAR_MIN_CONFIDENCE: String(config.minConfidence),
         OPENCLAW_SONAR_IGNORED_CATEGORIES: config.ignoredCategories.join(","),
+        OPENCLAW_SONAR_FFMPEG_INPUT_FORMAT: config.ffmpegInputFormat,
         OPENCLAW_SONAR_DIARY_AUTO_START: String(config.diaryAutoStart),
         OPENCLAW_SONAR_DIARY_PROBE_SECONDS: String(config.diaryProbeSeconds),
         OPENCLAW_SONAR_DIARY_CLASSIFICATION_SECONDS: String(config.diaryClassificationSeconds),

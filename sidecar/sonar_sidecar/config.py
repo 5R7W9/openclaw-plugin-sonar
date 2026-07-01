@@ -20,6 +20,7 @@ class SidecarConfig:
         default_factory=lambda: ["Silence", "White noise", "Noise"]
     )
     ffmpeg_path: str = "ffmpeg"
+    ffmpeg_input_format: str = "alsa"
     audio_device: str = "default"
     diary_auto_start: bool = False
     diary_probe_seconds: float = 1
@@ -43,11 +44,14 @@ def load_config_from_env(env: Mapping[str, str] | None = None) -> SidecarConfig:
             source,
             "OPENCLAW_SONAR_DEFAULT_LISTEN_SECONDS",
             defaults.default_listen_seconds,
+            minimum=1,
+            maximum=15,
         ),
         event_retention_hours=_float(
             source,
             "OPENCLAW_SONAR_EVENT_RETENTION_HOURS",
             defaults.event_retention_hours,
+            minimum_exclusive=0,
         ),
         max_events=_int(source, "OPENCLAW_SONAR_MAX_EVENTS", defaults.max_events, minimum=1),
         min_confidence=_confidence(
@@ -61,6 +65,11 @@ def load_config_from_env(env: Mapping[str, str] | None = None) -> SidecarConfig:
             defaults.ignored_categories,
         ),
         ffmpeg_path=_string(source, "OPENCLAW_SONAR_FFMPEG_PATH", defaults.ffmpeg_path),
+        ffmpeg_input_format=_string(
+            source,
+            "OPENCLAW_SONAR_FFMPEG_INPUT_FORMAT",
+            defaults.ffmpeg_input_format,
+        ),
         audio_device=_string(source, "OPENCLAW_SONAR_AUDIO_DEVICE", defaults.audio_device),
         diary_auto_start=_bool(
             source,
@@ -71,21 +80,27 @@ def load_config_from_env(env: Mapping[str, str] | None = None) -> SidecarConfig:
             source,
             "OPENCLAW_SONAR_DIARY_PROBE_SECONDS",
             defaults.diary_probe_seconds,
+            minimum=0.1,
+            maximum=15,
         ),
         diary_classification_seconds=_float(
             source,
             "OPENCLAW_SONAR_DIARY_CLASSIFICATION_SECONDS",
             defaults.diary_classification_seconds,
+            minimum=1,
+            maximum=15,
         ),
         diary_idle_sleep_seconds=_float(
             source,
             "OPENCLAW_SONAR_DIARY_IDLE_SLEEP_SECONDS",
             defaults.diary_idle_sleep_seconds,
+            minimum=0.1,
         ),
         diary_activity_threshold_db=_float(
             source,
             "OPENCLAW_SONAR_DIARY_ACTIVITY_THRESHOLD_DB",
             defaults.diary_activity_threshold_db,
+            minimum=0,
         ),
         diary_calibration_samples=_int(
             source,
@@ -97,11 +112,13 @@ def load_config_from_env(env: Mapping[str, str] | None = None) -> SidecarConfig:
             source,
             "OPENCLAW_SONAR_DIARY_MIN_TRIGGER_INTERVAL_SECONDS",
             defaults.diary_min_trigger_interval_seconds,
+            minimum=0,
         ),
         diary_background_check_seconds=_float(
             source,
             "OPENCLAW_SONAR_DIARY_BACKGROUND_CHECK_SECONDS",
             defaults.diary_background_check_seconds,
+            minimum=0,
         ),
         log_directory=_string(
             source,
@@ -158,7 +175,15 @@ def _bool(source: Mapping[str, str], key: str, fallback: bool) -> bool:
     return fallback
 
 
-def _float(source: Mapping[str, str], key: str, fallback: float) -> float:
+def _float(
+    source: Mapping[str, str],
+    key: str,
+    fallback: float,
+    *,
+    minimum: float | None = None,
+    minimum_exclusive: float | None = None,
+    maximum: float | None = None,
+) -> float:
     value = source.get(key)
     if value is None:
         return fallback
@@ -166,7 +191,15 @@ def _float(source: Mapping[str, str], key: str, fallback: float) -> float:
         parsed = float(value)
     except ValueError:
         return fallback
-    return parsed if math.isfinite(parsed) and parsed > 0 else fallback
+    if not math.isfinite(parsed):
+        return fallback
+    if minimum is not None and parsed < minimum:
+        return fallback
+    if minimum_exclusive is not None and parsed <= minimum_exclusive:
+        return fallback
+    if maximum is not None and parsed > maximum:
+        return fallback
+    return parsed
 
 
 def _int(

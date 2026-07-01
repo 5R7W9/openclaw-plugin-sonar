@@ -16,6 +16,8 @@ quiet or active.
 
 Public defaults are conservative:
 
+- only `sonar_status` is exposed by default; microphone and diary data tools are
+  optional and require explicit tool allowlisting
 - `diaryAutoStart` defaults to `false`
 - event retention defaults to 48 hours
 - the sidecar binds to loopback by default
@@ -23,3 +25,6 @@ Public defaults are conservative:
 
 Users who want an always-on diary should explicitly call `sonar_start_diary` or
 set `diaryAutoStart: true` after reviewing the local privacy tradeoff.
+
+The first real classification may download the YAMNet model from TensorFlow Hub.
+That download retrieves model files only; local audio is not uploaded by Sonar.

@@ -23,6 +23,7 @@ class DiaryController:
         *,
         sentinel: SoundSentinel | None = None,
         enable_background: bool = True,
+        operation_lock: RLock | None = None,
     ):
         self.config = config
         self.recorder = recorder
@@ -35,6 +36,7 @@ class DiaryController:
             min_trigger_interval_seconds=config.diary_min_trigger_interval_seconds,
         )
         self._enable_background = enable_background
+        self.operation_lock = operation_lock or RLock()
         self._running = False
         self._started_at: datetime | None = None
         self._min_confidence = config.min_confidence
@@ -88,45 +90,46 @@ class DiaryController:
             generation = self._generation
             min_confidence = self._min_confidence
 
-        self._ensure_recorder_available()
-        probe = self.recorder.record(self.config.diary_probe_seconds, captured_at=current_time)
-        decision = self.sentinel.observe(probe, now=probe.ended_at)
-        with self._lock:
-            self._last_probe_at = probe.ended_at
-
-        if not decision.triggered:
+        with self.operation_lock:
+            self._ensure_recorder_available()
+            probe = self.recorder.record(self.config.diary_probe_seconds, captured_at=current_time)
+            decision = self.sentinel.observe(probe, now=probe.ended_at)
             with self._lock:
-                status = self._status_payload_locked()
-            return {
-                "ok": True,
-                "decision": decision.to_dict(),
-                "events": [],
-                "summary": summarize_events([]),
-                **status,
-            }
+                self._last_probe_at = probe.ended_at
 
-        self._ensure_available()
-        audio = self.recorder.record(
-            self.config.diary_classification_seconds,
-            captured_at=probe.ended_at,
-        )
-        classifications = self.classifier.classify(audio)
-        events = merge_classifications(
-            started_at=audio.started_at,
-            ended_at=audio.ended_at,
-            classifications=classifications,
-            min_confidence=min_confidence,
-            ignored_categories=set(self.config.ignored_categories),
-            loudness_db=audio.loudness_db,
-        )
-        with self._lock:
-            if self._running and self._generation == generation:
-                self.store.add_many(events, now=audio.ended_at)
-                self._last_trigger_at = audio.ended_at
-                returned_events = events
-            else:
-                returned_events = []
-            status = self._status_payload_locked()
+            if not decision.triggered:
+                with self._lock:
+                    status = self._status_payload_locked()
+                return {
+                    "ok": True,
+                    "decision": decision.to_dict(),
+                    "events": [],
+                    "summary": summarize_events([]),
+                    **status,
+                }
+
+            self._ensure_available()
+            audio = self.recorder.record(
+                self.config.diary_classification_seconds,
+                captured_at=probe.ended_at,
+            )
+            classifications = self.classifier.classify(audio)
+            events = merge_classifications(
+                started_at=audio.started_at,
+                ended_at=audio.ended_at,
+                classifications=classifications,
+                min_confidence=min_confidence,
+                ignored_categories=set(self.config.ignored_categories),
+                loudness_db=audio.loudness_db,
+            )
+            with self._lock:
+                if self._running and self._generation == generation:
+                    self.store.add_many(events, now=audio.ended_at)
+                    self._last_trigger_at = audio.ended_at
+                    returned_events = events
+                else:
+                    returned_events = []
+                status = self._status_payload_locked()
         return {
             "ok": True,
             "decision": decision.to_dict(),

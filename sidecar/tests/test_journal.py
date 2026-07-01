@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from threading import Event, Thread
 
 from sonar_sidecar.events import SoundEvent
 from sonar_sidecar.journal import JsonlEventJournal
@@ -63,3 +64,26 @@ def test_jsonl_event_journal_enforces_max_events(tmp_path):
     result = journal.query(now=dt(5))
 
     assert [event.label for event in result.events] == ["Second", "Third"]
+
+
+def test_jsonl_event_journal_serializes_public_operations(tmp_path):
+    journal = JsonlEventJournal(tmp_path, retention_hours=48, max_events=100)
+    first_event = SoundEvent(dt(0), dt(1), "First", 0.8, "yamnet", -30.0)
+    second_event = SoundEvent(dt(2), dt(3), "Second", 0.8, "yamnet", -30.0)
+    journal.add_many([first_event], now=dt(1))
+
+    lock = journal._lock
+    locked = lock.acquire(blocking=False)
+    assert locked is True
+
+    completed = Event()
+    worker = Thread(target=lambda: (journal.add_many([second_event], now=dt(3)), completed.set()))
+    worker.start()
+    try:
+        assert completed.wait(0.05) is False
+    finally:
+        lock.release()
+    worker.join(timeout=2)
+
+    assert completed.is_set() is True
+    assert [event.label for event in journal.query(now=dt(3)).events] == ["First", "Second"]

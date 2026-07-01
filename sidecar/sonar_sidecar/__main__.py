@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from threading import RLock
+
 from sonar_sidecar.classifier import Classifier, TensorFlowHubYamnetClassifier
 from sonar_sidecar.config import SidecarConfig, load_config_from_env
 from sonar_sidecar.diary import DiaryController
@@ -17,6 +19,7 @@ def build_app(
     enable_background: bool = True,
 ) -> tuple[SidecarConfig, SonarApp]:
     config = config or load_config_from_env()
+    operation_lock = RLock()
     journal = JsonlEventJournal(
         config.log_directory,
         retention_hours=config.event_retention_hours,
@@ -29,6 +32,7 @@ def build_app(
     )
     recorder = recorder or FfmpegRecorder(
         ffmpeg_path=config.ffmpeg_path,
+        input_format=config.ffmpeg_input_format,
         audio_device=config.audio_device,
     )
     classifier = classifier or TensorFlowHubYamnetClassifier()
@@ -38,8 +42,9 @@ def build_app(
         classifier,
         store,
         enable_background=enable_background,
+        operation_lock=operation_lock,
     )
-    app = SonarApp(config, recorder, classifier, store, diary)
+    app = SonarApp(config, recorder, classifier, store, diary, operation_lock=operation_lock)
     if config.diary_auto_start:
         app.start_diary({})
     return config, app

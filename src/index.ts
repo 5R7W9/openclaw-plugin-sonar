@@ -58,23 +58,24 @@ const configSchema = Type.Object({
   sidecarScript: Type.Optional(Type.String()),
   startupTimeoutMs: Type.Optional(Type.Integer({ default: 15000, minimum: 1 })),
   requestTimeoutMs: Type.Optional(Type.Integer({ default: 20000, minimum: 1 })),
-  defaultListenSeconds: Type.Optional(Type.Number({ default: 5 })),
-  eventRetentionHours: Type.Optional(Type.Number({ default: 48 })),
-  maxEvents: Type.Optional(Type.Number({ default: 1000 })),
-  minConfidence: Type.Optional(Type.Number({ default: 0.25, exclusiveMinimum: 0, maximum: 1 })),
+  defaultListenSeconds: Type.Optional(Type.Number({ default: 5, minimum: 1, maximum: 15 })),
+  eventRetentionHours: Type.Optional(Type.Number({ default: 48, minimum: 1 })),
+  maxEvents: Type.Optional(Type.Integer({ default: 1000, minimum: 1 })),
+  minConfidence: Type.Optional(Type.Number({ default: 0.25, minimum: 0, maximum: 1 })),
   ignoredCategories: Type.Optional(Type.Array(Type.String(), { default: ["Silence", "White noise", "Noise"] })),
   ffmpegPath: Type.Optional(Type.String()),
+  ffmpegInputFormat: Type.Optional(Type.String({ default: "alsa" })),
   audioDevice: Type.Optional(Type.String()),
   diaryAutoStart: Type.Optional(Type.Boolean({ default: false })),
-  diaryProbeSeconds: Type.Optional(Type.Number({ default: 1 })),
-  diaryClassificationSeconds: Type.Optional(Type.Number({ default: 5 })),
-  diaryIdleSleepSeconds: Type.Optional(Type.Number({ default: 2 })),
-  diaryActivityThresholdDb: Type.Optional(Type.Number({ default: 8 })),
+  diaryProbeSeconds: Type.Optional(Type.Number({ default: 1, minimum: 0.1, maximum: 15 })),
+  diaryClassificationSeconds: Type.Optional(Type.Number({ default: 5, minimum: 1, maximum: 15 })),
+  diaryIdleSleepSeconds: Type.Optional(Type.Number({ default: 2, minimum: 0.1 })),
+  diaryActivityThresholdDb: Type.Optional(Type.Number({ default: 8, minimum: 0 })),
   diaryCalibrationSamples: Type.Optional(Type.Integer({ default: 3, minimum: 1 })),
-  diaryMinTriggerIntervalSeconds: Type.Optional(Type.Number({ default: 20 })),
-  diaryBackgroundCheckSeconds: Type.Optional(Type.Number({ default: 600 })),
+  diaryMinTriggerIntervalSeconds: Type.Optional(Type.Number({ default: 20, minimum: 0 })),
+  diaryBackgroundCheckSeconds: Type.Optional(Type.Number({ default: 600, minimum: 0 })),
   logDirectory: Type.Optional(Type.String({ default: "~/.openclaw/sonar/events" }))
-});
+}, { additionalProperties: false });
 
 export function createSonarPlugin(deps: SonarToolDeps = defaultDeps) {
   const runtime = createSonarRuntimeAccessors(deps);
@@ -88,6 +89,7 @@ export function createSonarPlugin(deps: SonarToolDeps = defaultDeps) {
         name: "sonar_listen",
         label: "Sonar Listen",
         description: "Record a short local microphone sample and classify ambient non-speech sounds.",
+        optional: true,
         parameters: Type.Object({
           durationSeconds: Type.Optional(Type.Number({ minimum: 1, maximum: 15 })),
           minConfidence: Type.Optional(Type.Number({ minimum: 0, maximum: 1 }))
@@ -100,6 +102,7 @@ export function createSonarPlugin(deps: SonarToolDeps = defaultDeps) {
         name: "sonar_recent",
         label: "Sonar Recent",
         description: "Query recent structured ambient sound events from the Sonar diary.",
+        optional: true,
         parameters: Type.Object({
           minutes: Type.Optional(Type.Number({ minimum: 1, maximum: 360 })),
           since: Type.Optional(Type.String()),
@@ -125,6 +128,7 @@ export function createSonarPlugin(deps: SonarToolDeps = defaultDeps) {
         name: "sonar_day",
         label: "Sonar Day",
         description: "Query one UTC day of structured ambient sound events from the lightweight diary.",
+        optional: true,
         parameters: Type.Object({
           date: Type.Optional(Type.String()),
           labels: Type.Optional(Type.Array(Type.String())),

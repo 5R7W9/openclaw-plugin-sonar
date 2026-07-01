@@ -44,12 +44,14 @@ class FfmpegRecorder:
         self,
         *,
         ffmpeg_path: str = "ffmpeg",
+        input_format: str = "alsa",
         audio_device: str = "default",
         max_duration_seconds: float = 15.0,
         timeout_grace_seconds: float = 1.0,
         runner: FfmpegRunner | None = None,
     ):
         self.ffmpeg_path = ffmpeg_path
+        self.input_format = input_format
         self.audio_device = audio_device
         self.max_duration_seconds = max_duration_seconds
         self.timeout_grace_seconds = timeout_grace_seconds
@@ -68,7 +70,7 @@ class FfmpegRecorder:
             "-loglevel",
             "error",
             "-f",
-            "alsa",
+            self.input_format,
             "-i",
             self.audio_device,
             "-t",

@@ -11,6 +11,7 @@ export interface SonarConfig {
   minConfidence: number;
   ignoredCategories: string[];
   ffmpegPath?: string;
+  ffmpegInputFormat: string;
   audioDevice?: string;
   diaryAutoStart: boolean;
   diaryProbeSeconds: number;
@@ -33,21 +34,22 @@ export function resolveConfig(raw: Record<string, unknown> | undefined): SonarCo
     sidecarScript: readOptionalString(raw?.sidecarScript),
     startupTimeoutMs: readPositiveInteger(raw?.startupTimeoutMs, 15000),
     requestTimeoutMs: readPositiveInteger(raw?.requestTimeoutMs, 20000),
-    defaultListenSeconds: readPositiveNumber(raw?.defaultListenSeconds, 5),
+    defaultListenSeconds: readBoundedNumber(raw?.defaultListenSeconds, 5, 1, 15),
     eventRetentionHours: readPositiveNumber(raw?.eventRetentionHours, 48),
-    maxEvents: readPositiveNumber(raw?.maxEvents, 1000),
+    maxEvents: readPositiveInteger(raw?.maxEvents, 1000),
     minConfidence: readConfidence(raw?.minConfidence, 0.25),
     ignoredCategories: readStringArray(raw?.ignoredCategories, DEFAULT_IGNORED_CATEGORIES),
     ffmpegPath: readOptionalString(raw?.ffmpegPath),
+    ffmpegInputFormat: readString(raw?.ffmpegInputFormat, "alsa"),
     audioDevice: readOptionalString(raw?.audioDevice),
     diaryAutoStart: readBoolean(raw?.diaryAutoStart, false),
-    diaryProbeSeconds: readPositiveNumber(raw?.diaryProbeSeconds, 1),
-    diaryClassificationSeconds: readPositiveNumber(raw?.diaryClassificationSeconds, 5),
-    diaryIdleSleepSeconds: readPositiveNumber(raw?.diaryIdleSleepSeconds, 2),
-    diaryActivityThresholdDb: readPositiveNumber(raw?.diaryActivityThresholdDb, 8),
+    diaryProbeSeconds: readBoundedNumber(raw?.diaryProbeSeconds, 1, 0.1, 15),
+    diaryClassificationSeconds: readBoundedNumber(raw?.diaryClassificationSeconds, 5, 1, 15),
+    diaryIdleSleepSeconds: readBoundedNumber(raw?.diaryIdleSleepSeconds, 2, 0.1),
+    diaryActivityThresholdDb: readBoundedNumber(raw?.diaryActivityThresholdDb, 8, 0),
     diaryCalibrationSamples: readPositiveInteger(raw?.diaryCalibrationSamples, 3),
-    diaryMinTriggerIntervalSeconds: readPositiveNumber(raw?.diaryMinTriggerIntervalSeconds, 20),
-    diaryBackgroundCheckSeconds: readPositiveNumber(raw?.diaryBackgroundCheckSeconds, 600),
+    diaryMinTriggerIntervalSeconds: readBoundedNumber(raw?.diaryMinTriggerIntervalSeconds, 20, 0),
+    diaryBackgroundCheckSeconds: readBoundedNumber(raw?.diaryBackgroundCheckSeconds, 600, 0),
     logDirectory: readString(raw?.logDirectory, "~/.openclaw/sonar/events")
   };
 }
@@ -72,8 +74,26 @@ function readPositiveInteger(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : fallback;
 }
 
+function readBoundedNumber(
+  value: unknown,
+  fallback: number,
+  minimum: number,
+  maximum?: number
+): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return fallback;
+  }
+  if (value < minimum) {
+    return fallback;
+  }
+  if (maximum !== undefined && value > maximum) {
+    return fallback;
+  }
+  return value;
+}
+
 function readConfidence(value: unknown, fallback: number): number {
-  return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 1
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
     ? value
     : fallback;
 }

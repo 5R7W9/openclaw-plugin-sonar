@@ -11,6 +11,7 @@ export interface SonarConfig {
     minConfidence: number;
     ignoredCategories: string[];
     ffmpegPath?: string;
+    ffmpegInputFormat: string;
     audioDevice?: string;
     diaryAutoStart: boolean;
     diaryProbeSeconds: number;

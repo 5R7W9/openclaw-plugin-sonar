@@ -20,6 +20,10 @@ audio, but it does persist structured sound events such as labels, confidence,
 timestamps, and loudness. Those events can still reveal presence patterns,
 background activity, or sensitive household/workplace context.
 
+Only `sonar_status` is exposed by default. Tools that read the microphone or
+stored diary events are optional and should be explicitly allowlisted by the
+local operator.
+
 The sidecar listens only on loopback by default and uses a per-process token
 when launched by the plugin. Keep `gatewayUrl` on `127.0.0.1` or `localhost`
 unless you have reviewed the network exposure.

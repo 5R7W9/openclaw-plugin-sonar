@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from threading import RLock
 from typing import Iterable
 
 from sonar_sidecar.events import (
@@ -33,26 +34,28 @@ class JsonlEventJournal:
         self.retention = timedelta(hours=retention_hours)
         self.max_events = max_events
         self.merge_gap = timedelta(seconds=max(merge_gap_seconds, 0.0))
+        self._lock = RLock()
 
     def add_many(self, events: Iterable[SoundEvent], now: datetime | None = None) -> None:
-        new_events = list(events)
-        if not new_events:
-            return
-        self.directory.mkdir(parents=True, exist_ok=True)
-        grouped: dict[str, list[SoundEvent]] = {}
-        for event in new_events:
-            grouped.setdefault(_file_key(event.started_at), []).append(event)
-        for key, grouped_events in grouped.items():
-            with self._path_for_key(key).open("a", encoding="utf-8") as handle:
-                for event in grouped_events:
-                    handle.write(json.dumps(event.to_dict(), ensure_ascii=False, allow_nan=False))
-                    handle.write("\n")
-        effective_now = (
-            normalize_aware_datetime(now, "now")
-            if now is not None
-            else max(event.ended_at for event in new_events)
-        )
-        self.prune(effective_now)
+        with self._lock:
+            new_events = list(events)
+            if not new_events:
+                return
+            self.directory.mkdir(parents=True, exist_ok=True)
+            grouped: dict[str, list[SoundEvent]] = {}
+            for event in new_events:
+                grouped.setdefault(_file_key(event.started_at), []).append(event)
+            for key, grouped_events in grouped.items():
+                with self._path_for_key(key).open("a", encoding="utf-8") as handle:
+                    for event in grouped_events:
+                        handle.write(json.dumps(event.to_dict(), ensure_ascii=False, allow_nan=False))
+                        handle.write("\n")
+            effective_now = (
+                normalize_aware_datetime(now, "now")
+                if now is not None
+                else max(event.ended_at for event in new_events)
+            )
+            self.prune(effective_now)
 
     def query(
         self,
@@ -63,35 +66,37 @@ class JsonlEventJournal:
         labels: list[str] | None = None,
         limit: int | None = None,
     ) -> EventQueryResult:
-        effective_now = (
-            normalize_aware_datetime(now, "now") if now is not None else datetime.now(timezone.utc)
-        )
-        effective_since = normalize_aware_datetime(since, "since") if since is not None else None
-        effective_until = normalize_aware_datetime(until, "until") if until is not None else None
-        if minutes is not None:
-            effective_since = effective_now - timedelta(minutes=minutes)
-            effective_until = effective_until or effective_now
+        with self._lock:
+            effective_now = (
+                normalize_aware_datetime(now, "now") if now is not None else datetime.now(timezone.utc)
+            )
+            effective_since = normalize_aware_datetime(since, "since") if since is not None else None
+            effective_until = normalize_aware_datetime(until, "until") if until is not None else None
+            if minutes is not None:
+                effective_since = effective_now - timedelta(minutes=minutes)
+                effective_until = effective_until or effective_now
 
-        label_set = {label.lower() for label in labels or []}
-        events = [
-            event for event in coalesce_events(self._read_events(), self.merge_gap)
-            if event_in_range(event, effective_since, effective_until)
-            and (not label_set or event.label.lower() in label_set)
-        ]
-        if limit is not None:
-            events = events[-limit:]
-        return EventQueryResult(events=events, summary=summarize_events(events))
+            label_set = {label.lower() for label in labels or []}
+            events = [
+                event for event in coalesce_events(self._read_events(), self.merge_gap)
+                if event_in_range(event, effective_since, effective_until)
+                and (not label_set or event.label.lower() in label_set)
+            ]
+            if limit is not None:
+                events = events[-limit:]
+            return EventQueryResult(events=events, summary=summarize_events(events))
 
     def prune(self, now: datetime) -> None:
-        if not self.directory.exists():
-            return
-        effective_now = normalize_aware_datetime(now, "now")
-        cutoff = effective_now - self.retention
-        retained = [
-            event for event in self._read_events()
-            if event.ended_at > cutoff
-        ][-self.max_events:]
-        self._rewrite(retained)
+        with self._lock:
+            if not self.directory.exists():
+                return
+            effective_now = normalize_aware_datetime(now, "now")
+            cutoff = effective_now - self.retention
+            retained = [
+                event for event in self._read_events()
+                if event.ended_at > cutoff
+            ][-self.max_events:]
+            self._rewrite(retained)
 
     def _read_events(self) -> list[SoundEvent]:
         if not self.directory.exists():

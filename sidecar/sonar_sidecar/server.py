@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, time, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import RLock
 from typing import Any, Mapping
 from urllib.parse import parse_qs, urlsplit
 
@@ -32,12 +33,14 @@ class SonarApp:
         classifier: Classifier,
         store: EventStore,
         diary: DiaryController,
+        operation_lock: RLock | None = None,
     ):
         self.config = config
         self.recorder = recorder
         self.classifier = classifier
         self.store = store
         self.diary = diary
+        self.operation_lock = operation_lock or diary.operation_lock
 
     def health(self) -> dict:
         return {
@@ -64,24 +67,25 @@ class SonarApp:
         if min_confidence < 0 or min_confidence > 1:
             raise InvalidRequest("minConfidence must be between 0 and 1")
 
-        self._ensure_available()
-        try:
-            audio = self.recorder.record(duration_seconds)
-        except SonarError:
-            raise
-        except Exception as exc:
-            raise CaptureFailed("audio capture failed") from exc
+        with self.operation_lock:
+            self._ensure_available()
+            try:
+                audio = self.recorder.record(duration_seconds)
+            except SonarError:
+                raise
+            except Exception as exc:
+                raise CaptureFailed("audio capture failed") from exc
 
-        classifications = self.classifier.classify(audio)
-        events = merge_classifications(
-            started_at=audio.started_at,
-            ended_at=audio.ended_at,
-            classifications=classifications,
-            min_confidence=min_confidence,
-            ignored_categories=set(self.config.ignored_categories),
-            loudness_db=audio.loudness_db,
-        )
-        self.store.add_many(events, now=audio.ended_at)
+            classifications = self.classifier.classify(audio)
+            events = merge_classifications(
+                started_at=audio.started_at,
+                ended_at=audio.ended_at,
+                classifications=classifications,
+                min_confidence=min_confidence,
+                ignored_categories=set(self.config.ignored_categories),
+                loudness_db=audio.loudness_db,
+            )
+            self.store.add_many(events, now=audio.ended_at)
         top = sorted(
             ({"label": event.label, "confidence": event.confidence} for event in events),
             key=lambda item: item["confidence"],

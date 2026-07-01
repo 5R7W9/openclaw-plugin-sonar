@@ -6,7 +6,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -17,6 +17,7 @@ from sonar_sidecar.diary import DiaryController
 from sonar_sidecar.errors import InvalidRequest
 from sonar_sidecar.events import EventStore
 from fakes import FakeClassifier, FakeRecorder
+from sonar_sidecar.recorder import AudioBuffer
 from sonar_sidecar.server import SonarApp, create_http_server
 
 
@@ -89,6 +90,40 @@ class LazySuccessfulClassifier:
         return {"name": "LazyYAMNet", "loaded": False, "available": True}
 
 
+class BlockingRecorder:
+    def __init__(self):
+        self.first_entered = threading.Event()
+        self.release_first = threading.Event()
+        self.second_entered = threading.Event()
+        self._lock = threading.Lock()
+        self._calls = 0
+
+    def record(
+        self,
+        duration_seconds: float,
+        captured_at: datetime | None = None,
+    ) -> AudioBuffer:
+        with self._lock:
+            self._calls += 1
+            call_number = self._calls
+        if call_number == 1:
+            self.first_entered.set()
+            assert self.release_first.wait(2), "first recording was not released"
+        else:
+            self.second_entered.set()
+        started_at = captured_at or datetime(2026, 6, 27, tzinfo=timezone.utc)
+        return AudioBuffer(
+            samples=[0.1, -0.1],
+            sample_rate=16_000,
+            started_at=started_at,
+            ended_at=started_at + timedelta(seconds=duration_seconds),
+            loudness_db=-30.0,
+        )
+
+    def status(self) -> dict:
+        return {"available": True, "device": "blocking"}
+
+
 def test_health_reports_fake_model_microphone_and_diary_without_duplicate_diagnostics():
     payload = make_app(SidecarConfig(ffmpeg_path="/custom/ffmpeg")).health()
 
@@ -131,6 +166,37 @@ def test_events_returns_stored_events_and_summary_after_listen():
     assert payload["ok"] is True
     assert [event["label"] for event in payload["events"]] == ["Keyboard typing", "Mouse click"]
     assert "Keyboard typing" in payload["summary"]
+
+
+def test_listen_and_diary_tick_share_one_recording_slot():
+    recorder = BlockingRecorder()
+    classifier = FakeClassifier([Classification("Keyboard typing", 0.9)])
+    config = SidecarConfig(
+        diary_probe_seconds=1,
+        diary_calibration_samples=1,
+        diary_min_trigger_interval_seconds=0,
+    )
+    app = make_app(config, recorder=recorder, classifier=classifier)
+    app.diary.start(now=datetime(2026, 6, 27, tzinfo=timezone.utc))
+
+    listen_thread = threading.Thread(
+        target=lambda: app.listen({"durationSeconds": 1, "minConfidence": 0.25}),
+    )
+    listen_thread.start()
+    assert recorder.first_entered.wait(2), "listen did not start recording"
+
+    tick_thread = threading.Thread(target=app.diary.tick_once)
+    tick_thread.start()
+    try:
+        assert recorder.second_entered.wait(0.05) is False
+    finally:
+        recorder.release_first.set()
+        listen_thread.join(timeout=2)
+        tick_thread.join(timeout=2)
+
+    assert not listen_thread.is_alive()
+    assert not tick_thread.is_alive()
+    assert recorder.second_entered.is_set() is True
 
 
 def test_listen_rejects_invalid_numeric_values():

@@ -5,6 +5,7 @@
 ```bash
 npm test
 npm run build
+npm run plugin:check
 PYTHONPATH=sidecar python3 -m pytest sidecar/tests
 openclaw plugins validate --entry ./dist/index.js
 npm pack --dry-run

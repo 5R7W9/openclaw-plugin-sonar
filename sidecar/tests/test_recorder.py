@@ -62,6 +62,25 @@ def test_ffmpeg_recorder_uses_alsa_mono_float_pcm_command():
     assert audio.loudness_db == pytest.approx(-6.0206, abs=0.0001)
 
 
+def test_ffmpeg_recorder_allows_explicit_input_format():
+    commands: list[list[str]] = []
+
+    def runner(command: list[str], timeout: float | None = None):
+        commands.append(command)
+        return completed(command, struct.pack("<f", 0.25))
+
+    recorder = FfmpegRecorder(
+        ffmpeg_path="/opt/bin/ffmpeg",
+        input_format="avfoundation",
+        audio_device=":0",
+        runner=runner,
+    )
+
+    recorder.record(1, captured_at=dt())
+
+    assert commands[0][4:8] == ["-f", "avfoundation", "-i", ":0"]
+
+
 def test_ffmpeg_recorder_default_runner_uses_subprocess_without_shell(monkeypatch):
     calls: list[tuple[list[str], dict]] = []
 

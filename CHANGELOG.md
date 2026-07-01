@@ -8,3 +8,7 @@
 - Uses a local Python sidecar with ffmpeg recording and TensorFlow Hub YAMNet
   classification.
 - Defaults the always-on diary to off for public releases.
+- Keeps microphone and diary data tools optional by default; `sonar_status`
+  remains available for diagnostics.
+- Serializes sidecar capture/classification work and JSONL journal access.
+- Adds explicit `ffmpegInputFormat` configuration for non-ALSA platforms.

@@ -22,6 +22,7 @@ describe("sonar config", () => {
       diaryCalibrationSamples: 3,
       diaryMinTriggerIntervalSeconds: 20,
       diaryBackgroundCheckSeconds: 600,
+      ffmpegInputFormat: "alsa",
       logDirectory: "~/.openclaw/sonar/events"
     });
   });
@@ -33,6 +34,7 @@ describe("sonar config", () => {
         autoStart: false,
         pythonPath: " /usr/bin/python3 ",
         sidecarScript: " ./sidecar.py ",
+        ffmpegInputFormat: " avfoundation ",
         ignoredCategories: [" Silence ", "Keyboard typing", "  "],
         logDirectory: " /tmp/sonar-events "
       })
@@ -41,6 +43,7 @@ describe("sonar config", () => {
       autoStart: false,
       pythonPath: "/usr/bin/python3",
       sidecarScript: "./sidecar.py",
+      ffmpegInputFormat: "avfoundation",
       ignoredCategories: ["Silence", "Keyboard typing"],
       logDirectory: "/tmp/sonar-events"
     });
@@ -58,7 +61,7 @@ describe("sonar config", () => {
         defaultListenSeconds: 0,
         eventRetentionHours: 0,
         maxEvents: -1000,
-        minConfidence: 0,
+        minConfidence: -0.1,
         ignoredCategories: [42, "", "  "],
         diaryAutoStart: "yes",
         diaryProbeSeconds: -1,
@@ -67,7 +70,8 @@ describe("sonar config", () => {
         diaryActivityThresholdDb: Number.POSITIVE_INFINITY,
         diaryCalibrationSamples: 0.5,
         diaryMinTriggerIntervalSeconds: -20,
-        diaryBackgroundCheckSeconds: 0,
+        diaryBackgroundCheckSeconds: -1,
+        ffmpegInputFormat: " ",
         logDirectory: ""
       })
     ).toEqual({
@@ -89,6 +93,7 @@ describe("sonar config", () => {
       diaryCalibrationSamples: 3,
       diaryMinTriggerIntervalSeconds: 20,
       diaryBackgroundCheckSeconds: 600,
+      ffmpegInputFormat: "alsa",
       logDirectory: "~/.openclaw/sonar/events"
     });
   });
