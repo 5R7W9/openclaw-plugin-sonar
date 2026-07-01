@@ -36,7 +36,7 @@
    clawhub package publish . \
      --family code-plugin \
      --name openclaw-plugin-sonar \
-     --source-repo nx7210/openclaw-plugin-sonar \
+     --source-repo 5R7W9/openclaw-plugin-sonar \
      --source-commit "$(git rev-parse HEAD)" \
      --dry-run
    ```

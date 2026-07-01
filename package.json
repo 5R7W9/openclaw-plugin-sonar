@@ -4,15 +4,15 @@
   "type": "module",
   "description": "OpenClaw native tools for a lightweight local ambient sound diary.",
   "license": "MIT",
-  "author": "nx7210",
+  "author": "5R7W9",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nx7210/openclaw-plugin-sonar.git"
+    "url": "git+https://github.com/5R7W9/openclaw-plugin-sonar.git"
   },
   "bugs": {
-    "url": "https://github.com/nx7210/openclaw-plugin-sonar/issues"
+    "url": "https://github.com/5R7W9/openclaw-plugin-sonar/issues"
   },
-  "homepage": "https://github.com/nx7210/openclaw-plugin-sonar#readme",
+  "homepage": "https://github.com/5R7W9/openclaw-plugin-sonar#readme",
   "keywords": [
     "openclaw",
     "openclaw-plugin",
