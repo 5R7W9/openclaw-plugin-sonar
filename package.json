@@ -1,7 +1,8 @@
 {
   "name": "openclaw-plugin-sonar",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
+  "packageManager": "npm@10.9.8",
   "description": "OpenClaw native tools for a lightweight local ambient sound diary.",
   "license": "MIT",
   "author": "5R7W9",
@@ -64,7 +65,6 @@
     ],
     "install": {
       "clawhubSpec": "openclaw-plugin-sonar",
-      "npmSpec": "openclaw-plugin-sonar@0.1.1",
       "defaultChoice": "clawhub",
       "minHostVersion": ">=2026.6.10"
     },

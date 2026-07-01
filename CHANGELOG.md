@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- Rewrites public Git metadata to use the GitHub noreply address.
+- Publishes a replacement ClawHub version after the privacy cleanup.
+- Documents the Python 3.12 runtime requirement.
+- Removes npm install metadata until the package is published on npm.
+
 ## 0.1.1
 
 - Aligns ClawHub minimum host and plugin API metadata with the OpenClaw

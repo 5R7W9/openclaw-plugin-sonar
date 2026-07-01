@@ -29,16 +29,10 @@ The public default only exposes `sonar_status`. Tools that read microphone input
 
 ## Install
 
-After the package is published to ClawHub:
+Install from ClawHub:
 
 ```bash
 openclaw plugins install clawhub:openclaw-plugin-sonar
-```
-
-From npm:
-
-```bash
-openclaw plugins install npm:openclaw-plugin-sonar
 ```
 
 To allow microphone and diary tools, explicitly allow the tools you want in your OpenClaw config:
@@ -67,15 +61,15 @@ npm pack --dry-run
 openclaw plugins validate --entry ./dist/index.js
 ```
 
-Real classification requires Python and `ffmpeg`:
+Real classification requires Python 3.12 and `ffmpeg`:
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r sidecar/requirements.txt
 ```
 
-If OpenClaw's default `python3` does not have TensorFlow installed, set the plugin `pythonPath` config to the Python inside this virtual environment.
+If OpenClaw's default `python3` is not Python 3.12 or does not have TensorFlow installed, set the plugin `pythonPath` config to the Python inside this virtual environment.
 
 The first real classification may download the YAMNet model from TensorFlow Hub:
 
