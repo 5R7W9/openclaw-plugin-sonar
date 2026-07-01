@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Aligns ClawHub minimum host and plugin API metadata with the OpenClaw
+  version used for the release build.
+
 ## 0.1.0
 
 - Initial OpenClaw Sonar plugin release candidate.

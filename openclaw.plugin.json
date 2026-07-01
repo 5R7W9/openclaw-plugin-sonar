@@ -2,7 +2,7 @@
   "id": "openclaw-sonar",
   "name": "Sonar",
   "description": "Sense local non-verbal ambient sounds through a managed YAMNet sidecar.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "activation": {
     "onStartup": true
   },
